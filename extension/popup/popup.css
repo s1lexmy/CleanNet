@@ -1,0 +1,98 @@
+:root {
+  --brand: #16866B;
+  --light: #90a4a4;
+  --dark: #53686e;
+  --halo: #e6ecec;
+  --accent: #6a8084;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #152f2c;
+  background: #f7faf9;
+}
+
+body { width: 332px; margin: 0; font-size: 13px; }
+body[data-enabled="true"] {
+  --light: #31c497;
+  --dark: #08705b;
+  --halo: #d7f6eb;
+  --accent: var(--brand);
+}
+
+header, button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+}
+
+header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e6eeeb;
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -.6px;
+}
+
+small {
+  margin-left: auto;
+  font: 500 12px/1.6 system-ui, sans-serif;
+  color: #536861;
+  background: #f1f5f4;
+  padding: 1px 9px;
+  border-radius: 20px;
+}
+
+main {
+  padding: 12px 18px 20px;
+  background: radial-gradient(ellipse 75% 48% at 50% 25%, var(--halo), transparent);
+  text-align: center;
+}
+
+.shield { display: block; width: 280px; margin: auto; color: var(--accent); }
+.badge { filter: drop-shadow(0 5px 5px rgb(11 78 58 / 15%)); }
+body[data-enabled="true"] .pause,
+body:not([data-enabled="true"]) .check { display: none; }
+
+h1 { margin: 3px 0 6px; font-size: 22px; letter-spacing: -.6px; }
+p { margin: auto; color: #506761; }
+#hint { min-height: 3em; text-wrap: balance; }
+
+button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 15px 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+  border: 1px solid #dfe9e6;
+  border-radius: 16px;
+  box-shadow: 0 3px 8px #132f2808;
+  cursor: pointer;
+}
+
+button svg { color: var(--accent); }
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+button:disabled { opacity: .65; cursor: default; }
+.track {
+  margin-left: auto;
+  padding: 3px;
+  width: 40px;
+  border-radius: 16px;
+  background: #758781;
+}
+.track::after {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #15382c40;
+}
+[aria-checked="true"] .track { background: var(--brand); }
+[aria-checked="true"] .track::after { transform: translateX(20px); }
+[role="alert"] { color: #962e20; margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .track::after { transition: transform .15s ease; }
+}

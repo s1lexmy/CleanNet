@@ -1,0 +1,10 @@
+{
+  "description": { "message": "Removes known tracking parameters from URLs when you follow links." },
+  "enabled": { "message": "Protection is on" },
+  "disabled": { "message": "Protection is off" },
+  "enabledHint": { "message": "CleanNet removes known tracking parameters when you follow links." },
+  "disabledHint": { "message": "CleanNet leaves URLs unchanged when you follow links." },
+  "cleanup": { "message": "URL cleaning" },
+  "unknown": { "message": "Status unavailable" },
+  "error": { "message": "Couldn’t read or change settings. Please reopen CleanNet." }
+}
