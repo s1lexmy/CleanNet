@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CleanNet</title>
+  <link rel="stylesheet" href="ui.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body class="options">
+  <header><div class="row wrap"><img src="icons/cleannet.svg" width="34" alt="">CleanNet <small id="version"></small></div></header>
+  <main class="wrap">
+    <div class="row heading">
+      <h1 data-t="settings"></h1>
+      <div class="row"><span data-t="theme"></span>
+        <div class="row tabs" id="theme">
+          <button data-t="system"></button><button data-t="light"></button><button data-t="dark"></button>
+        </div>
+      </div>
+    </div>
+    <p role="alert" hidden></p>
+    <section>
+      <h2><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2M9 15l6-6"/>
+      </svg></i><span data-t="manual"></span></h2>
+      <p data-t="local"></p>
+      <div class="grid">
+        <label><span data-t="original"></span><textarea rows="3" id="original" spellcheck="false" placeholder="https://example.org/?utm_source=…"></textarea></label>
+        <label><span data-t="result"></span><textarea rows="3" id="result" spellcheck="false" readonly></textarea></label>
+      </div>
+      <div class="row end"><span role="status" id="feedback"></span><button class="primary" id="copy" disabled data-t="copy"></button></div>
+    </section>
+    <div class="grid" id="lists"></div>
+  </main>
+  <template id="panel">
+    <section>
+      <h2><i></i><span></span><small></small></h2>
+      <p></p>
+      <form class="row" autocomplete="off">
+        <input required spellcheck="false">
+        <button class="primary"></button>
+        <button type="button" hidden data-t="cancel"></button>
+      </form>
+      <ul></ul>
+    </section>
+  </template>
+</body>
+</html>

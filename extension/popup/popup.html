@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <title>CleanNet</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="../ui.css">
   <script type="module" src="popup.js"></script>
 </head>
-<body>
+<body class="popup">
   <header>
     <img src="../icons/cleannet.svg" width="30" height="30" alt="">
     CleanNet
     <small id="version"></small>
-  </header>
+  <a href="../options.html" target="_blank" data-t="settings"></a></header>
   <main>
     <svg class="shield" viewBox="0 0 280 140" aria-hidden="true">
       <defs>
@@ -50,6 +51,9 @@
       <span id="label"></span>
       <span class="track" aria-hidden="true"></span>
     </button>
+    <div id="times"><span data-t="pause"></span><div class="row"></div></div>
+    <div class="row site"><span id="host"></span><button id="siteAction" hidden></button></div>
+    <a class="manual" href="../options.html#original" target="_blank" data-t="manual"></a>
     <p role="alert" hidden></p>
   </main>
 </body>

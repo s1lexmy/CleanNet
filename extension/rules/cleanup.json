@@ -40,7 +40,7 @@
   },
   {
     "id": 2,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -51,7 +51,7 @@
   },
   {
     "id": 3,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -62,7 +62,7 @@
   },
   {
     "id": 4,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -73,7 +73,7 @@
   },
   {
     "id": 5,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -84,7 +84,7 @@
   },
   {
     "id": 6,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -95,7 +95,7 @@
   },
   {
     "id": 7,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -106,7 +106,7 @@
   },
   {
     "id": 8,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -117,7 +117,7 @@
   },
   {
     "id": 9,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
@@ -128,7 +128,7 @@
   },
   {
     "id": 10,
-    "priority": 2,
+    "priority": 3,
     "action": { "type": "allow" },
     "condition": {
       "resourceTypes": ["main_frame"],
