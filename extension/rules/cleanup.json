@@ -1,0 +1,140 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "fbclid",
+              "gclid",
+              "dclid",
+              "gbraid",
+              "wbraid",
+              "msclkid",
+              "yclid",
+              "ttclid",
+              "twclid",
+              "igshid",
+              "mc_cid",
+              "mc_eid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": true,
+      "regexFilter": "[?&](utm_(source|medium|campaign|term|content|id)|(fb|[gdy]|t[tw])clid|[gw]braid|msclkid|igshid|mc_[ce]id)="
+    }
+  },
+  {
+    "id": 2,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](sig|signature|sign|hmac|hash|policy|key-pair-id|expires)([=&#]|$)"
+    }
+  },
+  {
+    "id": 3,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](x-amz-|x-goog-|googleaccessid|awsaccesskeyid|oauth_signature)"
+    }
+  },
+  {
+    "id": 4,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](auth|authorization|code|state|[a-z0-9_-]*token|nonce|ticket)([=&#]|$)"
+    }
+  },
+  {
+    "id": 5,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](client_id|redirect_uri|response_type|code_challenge)([=&#]|$)"
+    }
+  },
+  {
+    "id": 6,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](session|session_id|samlrequest|samlresponse|relaystate)([=&#]|$)"
+    }
+  },
+  {
+    "id": 7,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "/(auth|authorize|authorization|oauth2?|login|log-in|sign-in|signin)([./?#]|$)"
+    }
+  },
+  {
+    "id": 8,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "/(sso|saml|callback|magic-link|reset-password)([./?#]|$)"
+    }
+  },
+  {
+    "id": 9,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&][^?&=#]*(&|#|$)"
+    }
+  },
+  {
+    "id": 10,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": false,
+      "regexFilter": "[?&](jwt|api_key|auth_key|access_key|sessionid|signed|x-ms-signature)([=&#]|$)"
+    }
+  }
+]
