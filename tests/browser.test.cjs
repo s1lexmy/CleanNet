@@ -152,12 +152,120 @@ test('CleanNet in Chromium', { timeout: 120000 }, async t => {
     ]);
   });
 
+  await t.test('Popup adds and removes the active HTTP host', async () => {
+    await page.bringToFront();
+    await popup.reload();
+    await popup.locator('#siteAction').waitFor();
+    if (process.env.SHOTS) await popup.locator('body').screenshot({path:path.join(process.env.SHOTS,'popup.png')});
+    assert.equal(await popup.locator('#host').innerText(), '127.0.0.1');
+    await popup.locator('#siteAction').click();
+    await popup.waitForFunction(() => document.querySelector('#status').textContent === chrome.i18n.getMessage('excluded'));
+    await navigate('/allowed?utm_source=x');
+    await popup.locator('#siteAction').click();
+    await popup.waitForFunction(() => document.querySelector('#status').textContent === chrome.i18n.getMessage('enabled'));
+    await checkStatus(true);
+    await navigate('/again?utm_source=x','/again');
+  });
+
+  await t.test('Settings CRUD, themes, DNR domain boundaries and offline cleaning', async () => {
+    const options = await context.newPage();
+    const requests = [];
+    options.on('request', req => { if (/^https?:/.test(req.url())) requests.push(req.url()); });
+    await options.goto(new URL('/options.html', popupUrl).href);
+    const forms = options.locator('form');
+    async function add(index, value) {
+      await forms.nth(index).locator('input').fill(value);
+      await forms.nth(index).locator('button').first().click();
+      await options.getByText(value, {exact:true}).waitFor();
+    }
+    await add(0,'example.org');
+    await add(1,'tracking_id');
+    const matches = host => options.evaluate(async host => (await chrome.declarativeNetRequest.testMatchOutcome({
+      url: 'https://' + host + '/?tracking_id=x', type:'main_frame', method:'get'
+    })).matchedRules.map(r=>r.ruleId),host);
+    assert.deepEqual(await matches('shop.example.org'),[1]);
+    assert.deepEqual(await matches('notexample.org'),[100]);
+    await navigate('/custom?tracking_id=x&q=a&utm_medium=b#ok','/custom?q=a#ok');
+    await navigate('/secret?tracking_id=x&sig=keep');
+    const input = options.locator('#original');
+    await input.fill('https://store.example.net/?tracking_id=42&q=coffee&utm_source=mail#menu');
+    assert.equal(await options.locator('#result').inputValue(),'https://store.example.net/?q=coffee#menu');
+    await options.locator('#copy').click();
+    await options.waitForFunction(() => document.querySelector('#feedback').textContent === chrome.i18n.getMessage('copied'));
+    for (const theme of ['light','dark','system']) {
+      await options.locator('[data-t="'+theme+'"]').click();
+      await options.waitForSelector('html[data-theme="'+theme+'"]');
+      if (theme === 'dark') {
+        await options.reload();
+        await options.waitForSelector('html[data-theme=dark]');
+      }
+      if (process.env.SHOTS && theme !== 'system') {
+        await options.setViewportSize({width:1060,height:840});
+        await options.mouse.move(0,0);
+        await options.screenshot({path:path.join(process.env.SHOTS,theme+'.png'),fullPage:true});
+      }
+    }
+    await options.reload();
+    await options.waitForSelector('html[data-theme=system]');
+    await options.locator('li').last().locator('button').first().click();
+    await add(1,'campaign_id');
+    await navigate('/edit?tracking_id=y&campaign_id=x','/edit?tracking_id=y');
+    for (let i=0;i<2;i++) {
+      await options.locator('li').last().locator('button').last().click();
+      await options.waitForFunction(n => document.querySelectorAll('li').length === n,1-i);
+    }
+    await navigate('/deleted?campaign_id=x');
+    assert.deepEqual(requests,[]);
+    await options.close();
+  });
+
+  await t.test('Pause survives restart and expires via chrome.alarms without popup', async () => {
+    await popup.bringToFront();
+    await popup.locator('#times button').first().click();
+    await popup.waitForSelector('#times span[hidden]', {state:'attached'});
+    if (process.env.SHOTS) await popup.locator('body').screenshot({path:path.join(process.env.SHOTS,'pause.png')});
+    const until = await popup.evaluate(async () => (await chrome.storage.local.get('until')).until);
+    assert.ok(until > Date.now()+290000 && until <= Date.now()+300000);
+    await navigate('/paused?gclid=keep');
+    await context.close();
+    await launch('ru');
+    await popup.goto(popupUrl);
+    await popup.waitForSelector('#times span[hidden]', {state:'attached'});
+    assert.equal(await popup.evaluate(async () => (await chrome.alarms.get('resume')).scheduledTime),until);
+    await navigate('/still?gclid=keep');
+    await popup.close();
+    // Shorten the saved deadline; the worker creates the real alarm.
+    await context.serviceWorkers()[0].evaluate(async () => {
+      await chrome.storage.local.set({until: Date.now()+1200});
+    });
+    {
+      const probe = await context.newPage();
+      await probe.goto(popupUrl);
+      await probe.waitForSelector('#times span[hidden]',{state:'attached'});
+      await probe.close();
+    }
+    await context.serviceWorkers()[0].evaluate(async () => {
+      const deadline = Date.now()+6000;
+      while ((await chrome.storage.local.get('until')).until) {
+        if (Date.now()>deadline) throw Error('alarm timeout');
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+    });
+    await navigate('/resumed?gclid=x','/resumed');
+    popup = await context.newPage();
+    await popup.goto(popupUrl);
+    await checkStatus(true);
+  });
+
   await t.test('Popup, full browser restart with the same profile, re-enabling', async () => {
     await popup.getByRole('switch').click();
     await checkStatus(false);
     await navigate('/off?utm_campaign=x');
     await popup.reload();
     await checkStatus(false);
+    // Emulate the exact storage layout of a disabled 0.1.0 profile.
+    await popup.evaluate(() => chrome.storage.local.remove(['theme','sites','keys','until']));
+    assert.deepEqual(await popup.evaluate(() => chrome.storage.local.get(null)), { enabled: false });
     await context.close();
     const reopened = await launch('en');
     assert.equal(reopened, popupUrl);
@@ -172,7 +280,7 @@ test('CleanNet in Chromium', { timeout: 120000 }, async t => {
     await navigate('/restart?fbclid=keep');
     await popup.goto(reopened);
     await checkStatus(false);
-    assert.deepEqual(await popup.evaluate(() => chrome.storage.local.get(null)), { enabled: false });
+    assert.deepEqual(await popup.evaluate(() => chrome.storage.local.get('enabled')), { enabled: false });
     await popup.getByRole('switch').click();
     await checkStatus(true);
     await navigate('/on?fbclid=x&q=1', '/on?q=1');

@@ -1,38 +1,41 @@
-const message = chrome.i18n.getMessage;
-const toggle = document.querySelector('#toggle');
-const error = document.querySelector('[role="alert"]');
+import { $, t, connect } from '../ui.js';
+import { active, domain, exception } from '../policy.mjs';
 
-document.documentElement.lang = chrome.i18n.getUILanguage().startsWith('en') ? 'en' : 'ru';
-document.querySelector('#version').textContent = 'v' + chrome.runtime.getManifest().version;
-document.querySelector('#label').textContent = message('cleanup');
+$('version').textContent = 'v' + chrome.runtime.getManifest().version;
+$('label').textContent = t('cleanup');
+let host;
+try {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const url = new URL(tab.url);
+  if (['http:', 'https:'].includes(url.protocol)) host = domain(url.hostname);
+} catch { /* Restricted tabs and unsupported hosts have no site action. */ }
 
-function render(enabled) {
-  const state = enabled === null ? 'unknown' : enabled ? 'enabled' : 'disabled';
-  document.body.dataset.enabled = String(enabled);
-  toggle.setAttribute('aria-checked', String(enabled === true));
-  toggle.disabled = enabled === null;
-  document.querySelector('#status').textContent = message(state);
-  document.querySelector('#hint').textContent = enabled === null ? '' : message(state + 'Hint');
+function action(label, click) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.onclick = click;
+  return button;
 }
 
-async function refresh(enabled) {
-  toggle.disabled = true;
-  error.hidden = true;
-  try {
-    const response = await chrome.runtime.sendMessage({ type: 'cleanup', enabled });
-    if (typeof response?.enabled !== 'boolean') throw new Error('Cleanup state unavailable');
-    render(response.enabled);
-  } catch (reason) {
-    console.error(reason);
-    render(null);
-    error.textContent = message('error');
-    error.hidden = false;
-  }
-}
-
-toggle.addEventListener('click', () => {
-  const enabled = toggle.getAttribute('aria-checked') === 'true';
-  refresh(!enabled);
+const send = connect(s => {
+  const on = active(s);
+  const match = host && exception(host, s.sites);
+  const status = s.until ? 'paused' : !on ? 'disabled' : match ? 'excluded' : 'enabled';
+  document.body.dataset.enabled = String(on && !match);
+  $('status').textContent = t(status);
+  $('hint').textContent = s.until ? t('until') + ' ' + new Date(s.until).toLocaleTimeString([], {
+    hour: '2-digit', minute: '2-digit'
+  }) : t(status === 'enabled' ? 'enabledHint' : 'disabledHint');
+  $('toggle').disabled = false;
+  $('toggle').setAttribute('aria-checked', String(on));
+  $('toggle').onclick = () => send('toggle', !on);
+  $('times').hidden = !s.enabled;
+  $('times').firstElementChild.hidden = !!s.until;
+  $('times').lastElementChild.replaceChildren(...(s.until
+    ? [action(t('resume'), () => send('toggle', true))]
+    : [5,15,30,60].map(n => action(n + ' ' + t('minutes'), () => send('pause', n)))));
+  $('host').textContent = match || host || t('noSite');
+  $('siteAction').hidden = !host;
+  $('siteAction').textContent = t(match ? 'include' : 'exclude');
+  $('siteAction').onclick = () => send('sites', match ? null : host, match);
 });
-
-refresh();

@@ -1,10 +1,146 @@
 {
-  "description": { "message": "Removes known tracking parameters from URLs when you follow links." },
-  "enabled": { "message": "Protection is on" },
-  "disabled": { "message": "Protection is off" },
-  "enabledHint": { "message": "CleanNet removes known tracking parameters when you follow links." },
-  "disabledHint": { "message": "CleanNet leaves URLs unchanged when you follow links." },
-  "cleanup": { "message": "URL cleaning" },
-  "unknown": { "message": "Status unavailable" },
-  "error": { "message": "Couldn’t read or change settings. Please reopen CleanNet." }
+  "description": {
+    "message": "Removes known tracking parameters from URLs when you follow links."
+  },
+  "enabled": {
+    "message": "Protection is on"
+  },
+  "disabled": {
+    "message": "Protection is off"
+  },
+  "enabledHint": {
+    "message": "CleanNet removes known tracking parameters when you follow links."
+  },
+  "disabledHint": {
+    "message": "CleanNet leaves URLs unchanged when you follow links."
+  },
+  "cleanup": {
+    "message": "URL cleaning"
+  },
+  "unknown": {
+    "message": "Status unavailable"
+  },
+  "error": {
+    "message": "Couldn’t read or change settings. Please reopen CleanNet."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "manual": {
+    "message": "Manual cleaning"
+  },
+  "original": {
+    "message": "Original link"
+  },
+  "result": {
+    "message": "Cleaned link"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "unchanged": {
+    "message": "Link unchanged"
+  },
+  "local": {
+    "message": "Processed locally without opening the link"
+  },
+  "sites": {
+    "message": "Allowlist"
+  },
+  "keys": {
+    "message": "Custom parameters"
+  },
+  "siteInfo": {
+    "message": "Excludes the domain and all its subdomains."
+  },
+  "keyInfo": {
+    "message": "Exact, case-sensitive name. Removed on all sites outside the allowlist."
+  },
+  "add": {
+    "message": "Add"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "emptySites": {
+    "message": "No exceptions yet"
+  },
+  "emptyKeys": {
+    "message": "Only built-in rules are in use"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "system": {
+    "message": "System"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "pause": {
+    "message": "Pause for"
+  },
+  "minutes": {
+    "message": "min"
+  },
+  "paused": {
+    "message": "Protection paused"
+  },
+  "until": {
+    "message": "Resumes at"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "exclude": {
+    "message": "Exclude site"
+  },
+  "include": {
+    "message": "Remove exception"
+  },
+  "excluded": {
+    "message": "Site on allowlist"
+  },
+  "badSite": {
+    "message": "Enter a host without a path or port, such as example.org"
+  },
+  "badKey": {
+    "message": "Protected or invalid name. Use 1–48 letters A–Z, digits, hyphens or underscores."
+  },
+  "badUrl": {
+    "message": "Enter an HTTP or HTTPS link without credentials."
+  },
+  "duplicate": {
+    "message": "Rule already exists."
+  },
+  "limit": {
+    "message": "Up to 100 entries per list."
+  },
+  "copyFail": {
+    "message": "Copy failed. Select the text manually."
+  },
+  "noSite": {
+    "message": "Open a website to add an exception."
+  },
+  "domain": {
+    "message": "Domain"
+  },
+  "param": {
+    "message": "Parameter name"
+  }
 }
