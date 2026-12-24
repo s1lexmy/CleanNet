@@ -142,5 +142,53 @@
   },
   "param": {
     "message": "Parameter name"
+  },
+  "copyClean": {
+    "message": "Copy clean link"
+  },
+  "menuError": {
+    "message": "CleanNet could not copy the link"
+  },
+  "menuTip": {
+    "message": "To copy a link or the page address, choose “Copy clean link” from the browser context menu."
+  },
+  "transfer": {
+    "message": "Transfer settings"
+  },
+  "transferHint": {
+    "message": "The JSON file includes your allowlist, custom parameters, theme and protection setting. Temporary pauses are excluded."
+  },
+  "exportFile": {
+    "message": "Export"
+  },
+  "importFile": {
+    "message": "Import"
+  },
+  "replaceTitle": {
+    "message": "Replace settings?"
+  },
+  "replaceHint": {
+    "message": "This will replace your lists and settings with the file contents and end any active pause."
+  },
+  "protection": {
+    "message": "Protection"
+  },
+  "replace": {
+    "message": "Replace"
+  },
+  "badVersion": {
+    "message": "Unsupported file version. Your settings are unchanged."
+  },
+  "badFile": {
+    "message": "Import failed. Choose a valid CleanNet JSON file up to 64 KiB."
+  },
+  "imported": {
+    "message": "Settings imported."
+  },
+  "downloaded": {
+    "message": "Settings file prepared."
+  },
+  "emptyList": {
+    "message": "Empty"
   }
 }

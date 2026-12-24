@@ -1,4 +1,5 @@
 import { $, t, connect, notify } from './ui.js';
+import { backup, readBackup } from './backup.mjs';
 import { policy } from './policy.mjs';
 
 const engine = policy(await (await fetch('rules/cleanup.json')).json());
@@ -7,7 +8,7 @@ $('version').textContent = 'v' + chrome.runtime.getManifest().version;
 let state;
 
 function clean() {
-  $('feedback').textContent = '';
+  $('feedback').textContent = t('menuTip');
   const raw = $('original').value.trim();
   $('result').value = '';
   if (raw && state) {
@@ -54,7 +55,7 @@ function panel(type, icon, info, label, placeholder, empty) {
     event.preventDefault();
     if (await send(type, input.value, old)) edit();
   };
-  return items => {
+  function render(items) {
     el.querySelector('small').textContent = items.length;
     list.replaceChildren();
     if (!items.length) list.textContent = t(empty);
@@ -74,18 +75,72 @@ function panel(type, icon, info, label, placeholder, empty) {
       }
       list.append(li);
     }
-  };
+  }
+  return { render, reset: () => edit() };
 }
 
 const sites = panel('sites', '◎', 'siteInfo', 'domain', 'example.org', 'emptySites');
 const keys = panel('keys', '#', 'keyInfo', 'param', 'campaign_id', 'emptyKeys');
 const send = connect(s => {
   state = s;
+  $('importFile').disabled = $('exportFile').disabled = false;
   for (const btn of $('theme').children) {
     btn.setAttribute('aria-pressed', btn.dataset.t === s.theme);
     btn.onclick = () => send('theme', btn.dataset.t);
   }
-  sites(s.sites);
-  keys(s.keys);
+  sites.render(s.sites);
+  keys.render(s.keys);
   clean();
 });
+
+function transferStatus(key, invalid = false) {
+  $('transferStatus').classList.toggle('invalid', invalid);
+  $('transferStatus').textContent = key ? t(key) : '';
+}
+
+$('exportFile').onclick = () => {
+  const blob = new Blob([JSON.stringify(backup(state), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.download = 'CleanNet-settings.json';
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  transferStatus('downloaded');
+};
+
+let candidate;
+const preview = $('preview');
+$('importFile').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const [file] = $('file').files;
+  $('file').value = '';
+  if (!file) return;
+  transferStatus();
+  try {
+    candidate = await readBackup(file, engine);
+    $('previewProtection').textContent = t(candidate.enabled ? 'enabled' : 'disabled');
+    $('previewTheme').textContent = t(candidate.theme);
+    $('previewSites').textContent = candidate.sites.join(', ') || t('emptyList');
+    $('previewKeys').textContent = candidate.keys.join(', ') || t('emptyList');
+    preview.showModal();
+  } catch (error) {
+    candidate = undefined;
+    transferStatus(error.message === 'badVersion' ? 'badVersion' : 'badFile', true);
+  }
+};
+
+$('cancelImport').onclick = () => preview.close();
+preview.onclose = () => { candidate = undefined; };
+$('confirmImport').onclick = async () => {
+  if (!candidate) return;
+  const data = candidate;
+  preview.close();
+  if (await send('import', data)) {
+    // Drop unsaved edits referencing entries from the previous lists.
+    sites.reset();
+    keys.reset();
+    transferStatus('imported');
+  } else {
+    transferStatus('error', true);
+  }
+};

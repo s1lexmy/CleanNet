@@ -219,6 +219,122 @@ test('CleanNet in Chromium', { timeout: 120000 }, async t => {
     await options.close();
   });
 
+  await t.test('Import preview, cancellation, invalid files, real JSON download and migration', async () => {
+    const options = await context.newPage();
+    const settings = { format:'CleanNet', version:1, enabled:true, theme:'dark',
+      sites:['example.org'], keys:['link_id'] };
+    const storage = () => options.evaluate(() => chrome.storage.local.get(null));
+    const setFile = raw => options.locator('#file').setInputFiles({
+      name:'settings.json', mimeType:'application/json', buffer:Buffer.from(raw)
+    });
+    const download = async () => {
+      const [file] = await Promise.all([options.waitForEvent('download'),options.click('#exportFile')]);
+      assert.equal(file.suggestedFilename(), 'CleanNet-settings.json');
+      return JSON.parse(await fs.readFile(await file.path(), 'utf8'));
+    };
+    // A user could already have added one of the new built-in keys in 0.2.
+    await popup.evaluate(() => chrome.storage.local.set({
+      keys:['utm_source_platform','old_tag'], sites:['old.example'], theme:'light'
+    }));
+    await options.goto(new URL('/options.html', popupUrl).href);
+    await options.waitForSelector('html[data-theme=light]');
+    await options.locator('#original').fill('https://example.test/private?old_tag=local');
+    const before = await storage();
+    assert.deepEqual(before.keys,['old_tag']);
+    const original = await download();
+    assert.deepEqual(original, {format:'CleanNet',version:1,enabled:true,theme:'light',
+      sites:['old.example'],keys:['old_tag']});
+    for (const raw of ['{', JSON.stringify({...settings,version:9}), JSON.stringify({...settings,keys:['code']})]) {
+      await setFile(raw);
+      await options.waitForFunction(key => document.querySelector('#transferStatus').textContent ===
+        chrome.i18n.getMessage(key),raw.includes('"version":9') ? 'badVersion' : 'badFile');
+      assert.equal(await options.locator('dialog').isVisible(),false);
+      assert.deepEqual(await storage(),before);
+    }
+    await navigate('/safe?old_tag=1&q=two','/safe?q=two');
+    await setFile(JSON.stringify(settings));
+    await options.waitForSelector('dialog[open]');
+    assert.deepEqual(await storage(),before);
+    if (process.env.SHOTS) {
+      await options.setViewportSize({width:1060,height:940});
+      await options.screenshot({path:path.join(process.env.SHOTS,'import.png')});
+    }
+    await options.click('#cancelImport');
+    assert.deepEqual(await storage(),before);
+    await setFile(JSON.stringify(settings));
+    await options.click('#confirmImport');
+    await options.waitForSelector('html[data-theme=dark]');
+    assert.deepEqual(await download(),settings);
+    await navigate('/new?old_tag=1&link_id=42&utm_creative_format=b','/new?old_tag=1');
+    await navigate('/signed?sig=ok&link_id=42&utm_source_platform=test');
+    await navigate('/functional?utm_marketing_tactic=x&source=s&format=xml&platform=web&page=2',
+      '/functional?source=s&format=xml&platform=web&page=2');
+
+    await options.evaluate(() => chrome.runtime.sendMessage({type:'cleanup',op:'pause',value:15}));
+    await options.waitForFunction(async () => !!(await chrome.alarms.get('resume')));
+    assert.deepEqual(await download(),settings);
+    const paused = await storage();
+    const rejected = await options.evaluate(value => chrome.runtime.sendMessage({
+      type:'cleanup',op:'import',value
+    }),{...settings,keys:['access_token']});
+    assert.ok(rejected.error);
+    assert.deepEqual(await storage(),paused);
+    await setFile(JSON.stringify({...settings,enabled:false}));
+    await options.click('#confirmImport');
+    await options.waitForFunction(async () => !(await chrome.alarms.get('resume')));
+    await navigate('/disabled?gclid=keep');
+    assert.equal((await download()).enabled,false);
+    await setFile(JSON.stringify({...settings,theme:'system',sites:[],keys:[]}));
+    await options.click('#confirmImport');
+    await options.waitForSelector('html[data-theme=system]');
+    await navigate('/restore?gclid=gone','/restore');
+    await options.close();
+  });
+
+  await t.test('Chromium registered both context menu IDs', async () => {
+    // An empty update fails for a missing ID. No manual menu events are synthesized.
+    const errors = await context.serviceWorkers()[0].evaluate(() =>
+      Promise.all(['copy-clean-link','copy-clean-page'].map(id => new Promise(resolve => {
+        chrome.contextMenus.update(id, {}, () => resolve(chrome.runtime.lastError?.message || null));
+      }))));
+    assert.deepEqual(errors, [null,null]);
+  });
+
+  await t.test('Menu handler writes to clipboard, honors exceptions and leaves plain copy alone', async () => {
+    const options = await context.newPage();
+    await options.goto(new URL('/options.html',popupUrl).href);
+    await options.waitForSelector('#exportFile:enabled');
+    const input = options.locator('#original');
+    const pageUrl = 'https://example.test/current?utm_marketing_tactic=x&q=keep#top';
+    const copy = async (menuItemId,linkUrl,expected) => {
+      await options.evaluate(async info => {
+        const { copyMenuItem } = await import('/menu.mjs');
+        const { policy, defaults } = await import('/policy.mjs');
+        const engine = policy(await (await fetch('/rules/cleanup.json')).json());
+        await copyMenuItem(info,engine,{...defaults,sites:['safe.example'],keys:['my_tag']});
+      },{menuItemId,pageUrl,linkUrl});
+      await input.fill('');
+      await input.press('Control+v');
+      assert.equal(await input.inputValue(),expected);
+    };
+    await copy('copy-clean-page',undefined,'https://example.test/current?q=keep#top');
+    await copy('copy-clean-link','https://shop.test/?my_tag=x&utm_source=y&p=1#buy','https://shop.test/?p=1#buy');
+    for (const link of ['https://shop.test/?sig=x&my_tag=y','https://a.safe.example/?gclid=ok']) {
+      await copy('copy-clean-link',link,link);
+    }
+    assert.equal(await options.evaluate(async () => (await chrome.runtime.getContexts({
+      contextTypes:['OFFSCREEN_DOCUMENT']
+    })).length),0);
+    const text = 'Text https://shop.test/?gclid=x';
+    await input.fill(text);
+    await input.press('Control+a');
+    await input.press('Control+c');
+    await input.fill('');
+    await input.press('Control+v');
+    assert.equal(await input.inputValue(),text);
+    await options.close();
+  });
+
   await t.test('Pause survives restart and expires via chrome.alarms without popup', async () => {
     await popup.bringToFront();
     await popup.locator('#times button').first().click();
@@ -284,5 +400,21 @@ test('CleanNet in Chromium', { timeout: 120000 }, async t => {
     await popup.getByRole('switch').click();
     await checkStatus(true);
     await navigate('/on?fbclid=x&q=1', '/on?q=1');
+  });
+
+  await t.test('English settings remain usable with system dark mode and a narrow viewport', async () => {
+    const options = await context.newPage();
+    await options.emulateMedia({ colorScheme:'dark' });
+    await options.setViewportSize({width:360,height:780});
+    await options.goto(new URL('/options.html',popupUrl).href);
+    await options.waitForSelector('html[data-theme=system]');
+    assert.equal(await options.locator('#importFile').innerText(), 'Import');
+    assert.equal(await options.evaluate(() => getComputedStyle(document.documentElement).colorScheme),'dark');
+    assert.ok(await options.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.SHOTS) {
+      await options.setViewportSize({width:1060,height:940});
+      await options.screenshot({path:path.join(process.env.SHOTS,'english.png'),fullPage:true});
+    }
+    await options.close();
   });
 });
