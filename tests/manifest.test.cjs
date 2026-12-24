@@ -12,7 +12,7 @@ function asset(file) {
 test('Manifest V3, package version, minimal permissions and local resources', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.version, require('../package.json').version);
-  assert.deepEqual(manifest.permissions, ['declarativeNetRequestWithHostAccess', 'storage', 'alarms']);
+  assert.deepEqual(manifest.permissions, ['declarativeNetRequestWithHostAccess', 'storage', 'alarms', 'contextMenus', 'offscreen', 'clipboardWrite']);
   assert.deepEqual(manifest.host_permissions, ['http://*/*', 'https://*/*']);
   assert.deepEqual(manifest.declarative_net_request.rule_resources, [
     { id: 'cleanup', enabled: true, path: 'rules/cleanup.json' }
@@ -37,28 +37,34 @@ test('Russian default and equivalent English message catalogs', () => {
 
 test('Only top-level GET, with higher-priority exceptions and unique IDs', () => {
   assert.equal(new Set(rules.map(r => r.id)).size, rules.length);
-  assert.equal(rules.filter(r => r.action.type === 'redirect').length, 1);
+  assert.equal(rules.filter(r => r.action.type === 'redirect').length, 2);
   const redirect = rules.find(r => r.action.type === 'redirect');
   for (const rule of rules) {
     assert.deepEqual(rule.condition.resourceTypes, ['main_frame']);
     assert.deepEqual(rule.condition.requestMethods, ['get']);
-    if (rule !== redirect) {
+    if (rule.action.type === 'redirect') {
+      assert.equal(rule.priority, redirect.priority);
+      assert.deepEqual(rule.action, redirect.action);
+      assert.equal(rule.condition.isUrlFilterCaseSensitive, true);
+    } else {
       assert.equal(rule.action.type, 'allow');
       assert.ok(rule.priority > redirect.priority);
     }
   }
 });
 
-test('The redirect matches all 18 exact, case-sensitive keys and only removes those keys', () => {
+test('The redirect matches all 21 exact, case-sensitive keys and only removes those keys', () => {
   const keys = [
     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
+    'utm_source_platform', 'utm_creative_format', 'utm_marketing_tactic',
     'fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'ttclid',
     'twclid', 'igshid', 'mc_cid', 'mc_eid'
   ];
   const { action, condition } = rules.find(r => r.action.type === 'redirect');
   assert.deepEqual(action.redirect.transform, { queryTransform: { removeParams: keys } });
   assert.equal(condition.isUrlFilterCaseSensitive, true);
-  const filter = new RegExp(condition.regexFilter);
+  const filter = new RegExp(rules.filter(r => r.action.type === 'redirect')
+    .map(r => r.condition.regexFilter).join('|'));
   for (const key of keys) {
     assert.match('https://example.test/?' + key + '=1', filter);
     assert.match('https://example.test/?q=1&' + key + '=', filter);
@@ -117,4 +123,56 @@ test('Only supported pause durations and explicit resume', async () => {
     assert.ok(active(change(s,{op:'toggle',value:true})));
   }
   assert.throws(() => change(defaults,{op:'pause',value:1}));
+});
+
+test('Backup contains only persistent settings and round-trips without a pause', async () => {
+  const { backup, readBackup, validate } = await import('../extension/backup.mjs');
+  const { policy } = await import('../extension/policy.mjs');
+  const engine = policy(rules);
+  const fields = { enabled: false, theme: 'dark', sites: ['example.org'], keys: ['tracking_id'] };
+  const data = backup({ ...fields, until: 12345, url: 'https://example.test/', history: ['x'] });
+  assert.deepEqual(data, { format: 'CleanNet', version: 1, ...fields });
+  const result = await readBackup(new Blob([JSON.stringify(data)]), engine);
+  assert.deepEqual(validate(result,engine), { ...fields, until: 0 });
+});
+
+test('Reject malformed, oversized, incompatible and unsafe backups', async () => {
+  const { backup, readBackup, validate, maxBytes } = await import('../extension/backup.mjs');
+  const { policy, defaults } = await import('../extension/policy.mjs');
+  const engine = policy(rules);
+  const good = backup(defaults);
+  for (const bad of [null, 1, 'CleanNet', [], {}, { ...good, format:'Other' },
+    { ...good, version: 2 }, { ...good, version:'1' }, { ...good, enabled:1 },
+    { ...good, enabled:'true' }, { ...good, theme:'auto' }, { ...good, until:12345 },
+    { ...good, history:[] }, { ...good, keys: {} }, { ...good, sites:null },
+    { ...good, keys:[null] }, { ...good, sites:[{}] }, { ...good, keys:['foo','foo'] },
+    { ...good, sites:['Example.org','example.org.'] }, { ...good, sites:['https://example.org/'] },
+    { ...good, keys:['foo','state'] }, { ...good, keys:['utm_creative_format'] },
+    { ...good, keys:['q'] }, { ...good, keys:['x.*'] }, { ...good, keys:['token'] },
+    { ...good, sites:Array.from({length:101},(_,i) => i+'.example.org') }]) {
+    assert.throws(() => validate(bad,engine));
+  }
+  for (const raw of ['', '{', '[]', new Uint8Array([0xff]), JSON.stringify(good)+' '.repeat(maxBytes)]) {
+    await assert.rejects(readBackup(new Blob([raw]),engine));
+  }
+  assert.deepEqual(defaults, { enabled:true, until:0, sites:[], keys:[], theme:'system' });
+});
+
+test('Context menu registers HTTP(S) link and page actions only', async t => {
+  const { registerMenu, menuURL } = await import('../extension/menu.mjs');
+  const items = [];
+  global.chrome = {
+    i18n: { getMessage: key => key },
+    contextMenus: { removeAll: done => done(), create: item => items.push(item) }
+  };
+  t.after(() => { delete global.chrome; });
+  registerMenu();
+  assert.deepEqual(items.map(i => i.contexts), [['link'],['page']]);
+  assert.deepEqual(items[0].targetUrlPatterns,manifest.host_permissions);
+  for (const item of items) {
+    assert.deepEqual(item.documentUrlPatterns, manifest.host_permissions);
+    assert.equal(item.title, 'copyClean');
+    assert.equal(menuURL({menuItemId:item.id,linkUrl:'link',pageUrl:'page'}),item.contexts[0]);
+  }
+  assert.equal(menuURL({menuItemId:'other',pageUrl:'page'}),undefined);
 });

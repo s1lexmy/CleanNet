@@ -1,4 +1,6 @@
 import { policy, defaults, active } from './policy.mjs';
+import { validate } from './backup.mjs';
+import { registerMenu, copyMenuItem } from './menu.mjs';
 
 const dnr = chrome.declarativeNetRequest;
 const alarm = 'resume';
@@ -26,7 +28,11 @@ async function reconcile(message) {
   const before = await chrome.storage.local.get(defaults);
   const state = { ...before };
   if (state.until <= Date.now()) state.until = 0;
-  const next = message?.op ? engine.change(state, message) : state;
+  // Some 0.2 user rules are now built in.
+  state.keys = state.keys.filter(key => !engine.isBuiltin(key));
+  let next = state;
+  if (message?.op === 'import') next = validate(message.value, engine);
+  else if (message?.op) next = engine.change(state, message);
   const patch = Object.fromEntries(Object.entries(next).filter(([k,v]) =>
     JSON.stringify(v) !== JSON.stringify(before[k])));
   try {
@@ -46,7 +52,24 @@ function queue(message) {
   return task;
 }
 
-chrome.runtime.onInstalled.addListener(() => queue());
+chrome.runtime.onInstalled.addListener(() => {
+  registerMenu();
+  queue();
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const tabId = tab?.id;
+  try {
+    const state = await queue({});
+    await copyMenuItem(info, engine, state);
+    await chrome.action.setBadgeText({ tabId, text: '' });
+    await chrome.action.setTitle({ tabId, title: 'CleanNet' });
+  } catch {
+    await chrome.action.setBadgeText({ tabId, text: '!' });
+    await chrome.action.setTitle({ tabId, title: chrome.i18n.getMessage('menuError') });
+  }
+});
+
 chrome.runtime.onStartup.addListener(() => queue());
 chrome.alarms.onAlarm.addListener(a => { if (a.name === alarm) queue(); });
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

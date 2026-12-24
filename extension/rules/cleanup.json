@@ -14,6 +14,9 @@
               "utm_term",
               "utm_content",
               "utm_id",
+              "utm_source_platform",
+              "utm_creative_format",
+              "utm_marketing_tactic",
               "fbclid",
               "gclid",
               "dclid",
@@ -135,6 +138,48 @@
       "requestMethods": ["get"],
       "isUrlFilterCaseSensitive": false,
       "regexFilter": "[?&](jwt|api_key|auth_key|access_key|sessionid|signed|x-ms-signature)([=&#]|$)"
+    }
+  },
+  {
+    "id": 11,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "utm_source_platform",
+              "utm_creative_format",
+              "utm_marketing_tactic",
+              "fbclid",
+              "gclid",
+              "dclid",
+              "gbraid",
+              "wbraid",
+              "msclkid",
+              "yclid",
+              "ttclid",
+              "twclid",
+              "igshid",
+              "mc_cid",
+              "mc_eid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": ["main_frame"],
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": true,
+      "regexFilter": "[?&]utm_(source_platform|creative_format|marketing_tactic)="
     }
   }
 ]

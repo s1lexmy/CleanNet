@@ -21,7 +21,7 @@ export function exception(host, sites) {
 
 export function policy(rules) {
   const builtin = rules[0].action.redirect.transform.queryTransform.removeParams;
-  const guards = rules.slice(1).map(r => new RegExp(r.condition.regexFilter, 'i'));
+  const guards = rules.filter(r => r.action.type === 'allow').map(r => new RegExp(r.condition.regexFilter, 'i'));
   const protectedURL = url => guards.some(re => re.test(url));
 
   function change(state, { op, value, old }) {
@@ -56,7 +56,7 @@ export function policy(rules) {
   function dynamic(s) {
     if (!active(s)) return [];
     const scope = { resourceTypes: ['main_frame'], requestMethods: ['get'] };
-    const removeParams = [...builtin, ...s.keys];
+    const removeParams = [...new Set([...builtin, ...s.keys])];
     const result = s.keys.map((key,i) => ({
       id: 100 + i, priority: 2,
       condition: { ...scope, isUrlFilterCaseSensitive: true, regexFilter: '[?&]' + key + '=' },
@@ -82,5 +82,5 @@ export function policy(rules) {
     const query = base.slice(start + 1).split('&').filter(pair => !keys.has(pair.split('=',1)[0]));
     return base.slice(0,start) + (query.length ? '?' + query.join('&') : '') + raw.slice(base.length);
   }
-  return { change, dynamic, clean };
+  return { change, dynamic, clean, isBuiltin: key => builtin.includes(key) };
 }
