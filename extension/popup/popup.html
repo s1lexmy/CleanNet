@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>CleanNet</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img src="../icons/cleannet.svg" width="30" height="30" alt="">
+    CleanNet
+    <small id="version"></small>
+  </header>
+  <main>
+    <svg class="shield" viewBox="0 0 280 140" aria-hidden="true">
+      <defs>
+        <linearGradient id="surface" x2="0.7" y2="1">
+          <stop stop-color="var(--light)"/>
+          <stop offset="1" stop-color="var(--dark)"/>
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke="currentColor">
+        <circle cx="140" cy="70" r="63" opacity=".19" stroke-dasharray="2 5"/>
+        <circle cx="140" cy="70" r="52" fill="currentColor" fill-opacity=".08" stroke-opacity=".14"/>
+      </g>
+      <g fill="currentColor">
+        <path d="M66 31q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9M210 78q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11"/>
+        <circle cx="201" cy="33" r="3" opacity=".55"/>
+        <circle cx="81" cy="105" r="2.5" opacity=".55"/>
+      </g>
+      <path d="M140 26Q157 36 174 39Q179 40 179 46V63Q179 96 143 114Q140 116 137 114Q101 96 101 63V46Q101 40 106 39Q123 36 140 26Z"
+        fill="url(#surface)" class="badge"/>
+      <path d="M140 33Q156 42 172 45V63Q172 92 140 108Q108 92 108 63V45Q124 42 140 33Z"
+        fill="none" stroke="white" stroke-opacity=".36" stroke-width="1.5"/>
+      <g fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path class="check" d="m124 68 11 11 21-23"/>
+        <path class="pause" d="M133 57v22m14-22v22"/>
+      </g>
+    </svg>
+    <section aria-live="polite">
+      <h1 id="status"></h1>
+      <p id="hint"></p>
+    </section>
+    <button id="toggle" type="button" role="switch" aria-checked="false" disabled>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2M9 15l6-6"/>
+      </svg>
+      <span id="label"></span>
+      <span class="track" aria-hidden="true"></span>
+    </button>
+    <p role="alert" hidden></p>
+  </main>
+</body>
+</html>
